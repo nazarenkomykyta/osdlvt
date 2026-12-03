@@ -23,8 +23,15 @@
 #define SCREEN_HEIGHT 720
 #define TERM_WIDTH 1280
 #define TERM_HEIGHT 720
-#define COLS 60
-#define ROWS 30
+#define COLS 120
+#define ROWS 40
 
-#define FONT_PATH "example.ttf" // path to your .ttf
-#define FONT_SIZE 24
+#define TARGET_FPS 60
+
+#define FONT_PATH "/usr/local/share/fonts/your/font.ttf" // path to your .ttf
+#define FONT_SIZE 32
+
+#define CURSOR_COLOR_R 255
+#define CURSOR_COLOR_G 255
+#define CURSOR_COLOR_B 255
+#define CURSOR_COLOR_A 150
