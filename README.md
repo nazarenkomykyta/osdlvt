@@ -1,0 +1,1 @@
+osdlvt ( Open-SDL-VT ) - is a SDL2-based terminal emulator for OpenBSD, with some improvements.
