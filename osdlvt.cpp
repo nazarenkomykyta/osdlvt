@@ -40,6 +40,7 @@
  */
 
 #include <cstddef>
+#include <cstdint>
 #include <cstdlib>
 #include <string_view>
 #include <termios.h>
@@ -286,15 +287,8 @@ public:
 	rect.w *= cell.width;
 	rect.h  = rect.h * window_rect.h / surface->h;
 	SDL_SetRenderDrawBlendMode(renderer, SDL_BLENDMODE_BLEND);
-	SDL_SetRenderDrawColor(renderer, 255, 255, 255, 96);
+	SDL_SetRenderDrawColor(renderer, CURSOR_COLOR_R, CURSOR_COLOR_G, CURSOR_COLOR_B, CURSOR_COLOR_A);
 	SDL_RenderFillRect(renderer, &rect);
-	SDL_SetRenderDrawColor(renderer, 255, 255, 255, 255);
-	SDL_RenderDrawRect(renderer, &rect);
-	if (ringing) {
-            SDL_SetRenderDrawColor(renderer, 255,255,255,192 );
-            SDL_RenderFillRect(renderer, &window_rect);
-            ringing = 0;
-        }
     }
 
     void processEvent(const SDL_Event& ev) {
@@ -456,9 +450,9 @@ std::pair<pid_t,int> waitpid(pid_t pid, int options)
 
 int
 init(int screen_w, int screen_h, int term_w, int term_h, int term_r, int term_c) {
-if (SDL_Init(SDL_INIT_VIDEO) < 0) {
-        std::cerr << SDL_GetError() << std::endl;
-    	return 1;
+    if (SDL_Init(SDL_INIT_VIDEO) < 0) {
+	std::cerr << SDL_GetError() << std::endl;
+        return 1;
     }
     if (TTF_Init() < 0) {
         std::cerr << "TTF_Init: " << TTF_GetError() << std::endl;
@@ -490,17 +484,25 @@ if (SDL_Init(SDL_INIT_VIDEO) < 0) {
 
     Terminal terminal(subprocess.second/*fd*/, term_r, term_c, font);
 
+    constexpr uint64_t target_fps_milis = 1000 / TARGET_FPS;
+
     std::pair<pid_t, int> rst;
     while ((rst = waitpid(pid, WNOHANG)).first != pid) {
+	uint64_t s = SDL_GetTicks64();
         SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255 );
         SDL_RenderClear(renderer);
         SDL_Event ev;
-        while(SDL_PollEvent(&ev)) {
-            if (ev.type == SDL_QUIT || (ev.type == SDL_KEYDOWN && ev.key.keysym.sym == SDLK_ESCAPE && (ev.key.keysym.mod & KMOD_CTRL))) {
-                kill(pid, SIGTERM);
-            } else {
-                terminal.processEvent(ev);
-            }
+	if (SDL_WaitEventTimeout(&ev, 16)) {
+	    do {
+	        if (ev.type == SDL_QUIT ||
+		    (ev.type == SDL_KEYDOWN && ev.key.keysym.sym == SDLK_ESCAPE
+		    && (ev.key.keysym.mod & KMOD_CTRL))) {
+			kill(pid, SIGHUP);
+			goto dead;
+		    } else {
+			terminal.processEvent(ev);
+		    }
+            } while(SDL_PollEvent(&ev));
         }
 
         terminal.processInput();
@@ -508,9 +510,14 @@ if (SDL_Init(SDL_INIT_VIDEO) < 0) {
         SDL_Rect rect = { 0, 0, term_w, term_h };
         terminal.render(renderer, rect);
         SDL_RenderPresent(renderer);
+	uint64_t e = SDL_GetTicks64() - s;
+	if ( e < target_fps_milis )
+	    SDL_Delay(target_fps_milis - e );
     }
-    std::cout << "Process exit status: " << rst.second << std::endl;
 
+dead:
+    std::cout << "Process exit status: " << rst.second << std::endl;
+    SDL_QuitSubSystem(SDL_INIT_VIDEO);
     TTF_Quit();
     SDL_Quit();
     return 0;
