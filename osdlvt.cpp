@@ -132,6 +132,7 @@ public:
 		vterm_output_set_callback(vterm, output_callback, (void*)&fd);
 
 		screen = vterm_obtain_screen(vterm);
+		vterm_screen_enable_altscreen(screen, 1);
 		vterm_screen_set_callbacks(screen, &screen_callbacks, this);
 		vterm_screen_reset(screen, 1);
 
