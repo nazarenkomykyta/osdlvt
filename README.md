@@ -1,3 +1,7 @@
+<p align="center">
+   <img src="https://nazarenko.sbs/images/osdlvt.png" alt="logo" width="140"/>
+</p>
+
 ## osdlvt
 
 SDL2-based terminal emulator for OpenBSD, with some improvements.
